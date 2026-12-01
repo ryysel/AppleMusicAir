@@ -34,4 +34,5 @@ cargo run --locked --manifest-path Cargo.toml -p xtask -- package --target mini2
 
 ## Лицензия
 
-GPL-3.0-only.
+MIT. См. `LICENSE` и `../CREDITS.md`. Сторонние библиотеки сохраняют свои
+лицензии.

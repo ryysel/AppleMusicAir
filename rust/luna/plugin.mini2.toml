@@ -1,9 +1,9 @@
 id = "applemusicair"
 name = "AppleMusicAir"
-version = "1.0.3"
+version = "1.0.4"
 # Luna 0.2.x rejects a manifest without `entry`; the binary launch uses [launch] below.
 entry = "bin/applemusicair"
-license = "GPL-3.0-only"
+license = "MIT"
 description = "Apple Music by voice: songs, radio, charts, genres, albums, artists, playlists and library. ARMHF player for Station Mini 2."
 permissions = ["exec"]
 

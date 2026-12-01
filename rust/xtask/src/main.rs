@@ -113,6 +113,7 @@ fn package(repo: &Path, binary: &Path, output: &Path, target: Target) -> Result<
         ("README.md", "rust/README.md"),
         ("LICENSE", "rust/LICENSE"),
         ("NOTICE", "rust/NOTICE"),
+        ("CREDITS.md", "CREDITS.md"),
     ] {
         append(&mut tar, name, &fs::read(repo.join(file))?, 0o644)?;
     }
@@ -297,6 +298,7 @@ mod tests {
             "README.md",
             "LICENSE",
             "NOTICE",
+            "CREDITS.md",
         ]
         .into_iter()
         .map(PathBuf::from)

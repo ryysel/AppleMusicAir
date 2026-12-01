@@ -53,7 +53,7 @@ Entware и Luna. Один процесс Rust: поиск в подписке, �
 Luna. Поэтому bootstrap Luna находится в компаньоне, а не внутри плагина.
 
 1. Скачайте пакет из [Releases](https://github.com/theartemii/AppleMusicAir/releases/latest):
-   `applemusicair-luna-1.0.3-armv7.yap`.
+   `applemusicair-luna-1.0.4-armv7.yap`.
 2. Положите `.yap`, `client_id.bin`, `private_key.pem` рядом с компаньоном.
 3. В компаньоне нажмите **«Установить / обновить»** — он поставит Luna, `.yap`
    и FFmpeg.
@@ -173,6 +173,7 @@ Apple Music отдаёт лицензию на воспроизведение. �
 
 Профиль хранится только на колонке с правами `700`/`600`.
 
-## Лицензия
+## Лицензия и кредиты
 
-GPL-3.0-only. См. [LICENSE](LICENSE) и [NOTICE](NOTICE).
+**MIT** — см. [LICENSE](LICENSE). Сторонние компоненты сохраняют свои лицензии;
+полный список — [CREDITS.md](CREDITS.md).

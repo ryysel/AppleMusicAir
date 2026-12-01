@@ -25,7 +25,7 @@ bash rust/build.sh --zig
 cargo run --locked --manifest-path rust/Cargo.toml -p xtask -- package --target mini2
 ```
 
-Результат — `dist/applemusicair-luna-1.0.3-armv7.yap` и `.sha256`.
+Результат — `dist/applemusicair-luna-1.0.4-armv7.yap` и `.sha256`.
 Сборщик проверяет, что это 32-битный little-endian ARM ELF с hard-float ABI,
 и выбирает манифест Luna для моделей Мини 2.
 
@@ -67,7 +67,7 @@ cargo run --locked --manifest-path rust/Cargo.toml -p xtask -- package --target 
 ## 4. Установка пакета
 
 1. Откройте Luna → **«Установка .yap»**.
-2. Загрузите `applemusicair-luna-1.0.3-armv7.yap`.
+2. Загрузите `applemusicair-luna-1.0.4-armv7.yap`.
 3. Включите сервис `applemusicair`.
 4. Проверьте зависимости:
 

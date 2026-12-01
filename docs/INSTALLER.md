@@ -4,7 +4,7 @@
 `/opt/bin/ffmpeg` и Luna, поддерживающая локальные binary-service `.yap`.
 В настройках Luna должно быть разрешено `allow_plugin_binaries = true`.
 
-Пакет один: `applemusicair-luna-1.0.3-armv7.yap`.
+Пакет один: `applemusicair-luna-1.0.4-armv7.yap`.
 
 ## Через интерфейс Luna
 
@@ -34,7 +34,7 @@ ssh -p 2222 -N -L 18098:127.0.0.1:8099 root@IP_КОЛОНКИ
 В другом терминале загрузите пакет:
 
 ```sh
-curl --fail-with-body -F 'package=@applemusicair-luna-1.0.3-armv7.yap' \
+curl --fail-with-body -F 'package=@applemusicair-luna-1.0.4-armv7.yap' \
   http://127.0.0.1:18098/api/plugins
 ```
 

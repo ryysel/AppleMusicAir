@@ -7,7 +7,7 @@
 
 ```text
 AppleMusicAirCompanion.exe
-applemusicair-luna-1.0.3-armv7.yap
+applemusicair-luna-1.0.4-armv7.yap
 client_id.bin
 private_key.pem
 ```
@@ -51,6 +51,11 @@ Developer token вводить не нужно: он забирается из J
 
 Пароль SSH не сохраняется. `config.json` создаётся в пользовательском каталоге
 Windows и на колонку отправляется только после успешного входа.
+
+## Лицензия
+
+MIT. См. [LICENSE](LICENSE). Сторонние компоненты сохраняют свои лицензии;
+полный список — [CREDITS.md](../CREDITS.md).
 
 ## Сборка
 

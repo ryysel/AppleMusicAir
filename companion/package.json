@@ -1,54 +1,63 @@
 {
-  "name": "applemusicair-companion",
-  "version": "1.0.3",
-  "description": "AppleMusicAir Companion for Windows",
-  "author": "AppleMusicAir contributors",
-  "main": "main.js",
-  "private": true,
-  "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win portable"
-  },
-  "dependencies": {
-    "ssh2": "^1.17.0"
-  },
-  "devDependencies": {
-    "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
-  },
-  "build": {
-    "appId": "com.applemusicair.companion",
-    "productName": "AppleMusicAir Companion",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "renderer/**",
-      "lib/**",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "README.md",
-        "to": "README.md"
-      }
-    ],
-    "win": {
-      "icon": "icon.ico",
-      "target": [
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "artifactName": "AppleMusicAirCompanion.exe"
-    },
-    "portable": {
-      "artifactName": "AppleMusicAirCompanion.exe"
-    }
-  }
+    "name":  "applemusicair-companion",
+    "version":  "1.0.4",
+    "description":  "AppleMusicAir Companion for Windows",
+    "author":  "AppleMusicAir contributors",
+    "main":  "main.js",
+    "private":  true,
+    "scripts":  {
+                    "start":  "electron .",
+                    "dist":  "electron-builder --win portable"
+                },
+    "dependencies":  {
+                         "ssh2":  "^1.17.0"
+                     },
+    "devDependencies":  {
+                            "electron":  "^45.5.0",
+                            "electron-builder":  "^26.18.0"
+                        },
+    "build":  {
+                  "appId":  "com.applemusicair.companion",
+                  "productName":  "AppleMusicAir Companion",
+                  "directories":  {
+                                      "output":  "dist"
+                                  },
+                  "files":  [
+                                "main.js",
+                                "preload.js",
+                                "renderer/**",
+                                "lib/**",
+                                "package.json"
+                            ],
+                  "extraResources":  [
+                                         {
+                                             "from":  "README.md",
+                                             "to":  "README.md"
+                                         },
+                                         {
+                                             "to":  "LICENSE",
+                                             "from":  "LICENSE"
+                                         },
+                                         {
+                                             "to":  "CREDITS.md",
+                                             "from":  "../CREDITS.md"
+                                         }
+                                     ],
+                  "win":  {
+                              "icon":  "icon.ico",
+                              "target":  [
+                                             {
+                                                 "target":  "portable",
+                                                 "arch":  [
+                                                              "x64"
+                                                          ]
+                                             }
+                                         ],
+                              "artifactName":  "AppleMusicAirCompanion.exe"
+                          },
+                  "portable":  {
+                                   "artifactName":  "AppleMusicAirCompanion.exe"
+                               }
+              },
+    "license":  "MIT"
 }

@@ -1,8 +1,8 @@
 [package]
 name = "applemusicair"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2021"
-license = "GPL-3.0-only"
+license = "MIT"
 description = "AppleMusicAir: native Apple Music player for rooted Yandex Stations and Luna"
 
 [dependencies]

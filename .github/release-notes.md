@@ -1,4 +1,4 @@
-# AppleMusicAir 1.0.3
+# AppleMusicAir 1.0.4
 
 Нативный плеер Apple Music для **Яндекс Станции Мини 2** с root, SSH/ADB и Luna.
 
@@ -12,7 +12,7 @@
 
 ## Установка
 
-1. Скачайте `applemusicair-luna-1.0.3-armv7.yap`.
+1. Скачайте `applemusicair-luna-1.0.4-armv7.yap`.
 2. Скачайте `AppleMusicAirCompanion.exe` и положите рядом с `.yap`,
    `client_id.bin` и `private_key.pem`.
 3. В компаньоне укажите IP и SSH-порт (по умолчанию `2222`).
@@ -37,4 +37,4 @@ SHA256SUMS.txt
 
 ## Лицензия
 
-GPL-3.0-only. См. `LICENSE` и `NOTICE`.
+MIT. Сторонние компоненты сохраняют свои лицензии; полный список — `CREDITS.md`.
