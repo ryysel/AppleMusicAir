@@ -12,6 +12,7 @@ mod playout;
 mod preferences;
 mod quasar;
 mod raop;
+mod station_airplay;
 mod system;
 mod voice;
 mod volume;
@@ -228,8 +229,9 @@ async fn run() -> Result<()> {
     system::start(shared.clone());
     bt::start(shared.clone());
     buttons::start(shared.clone());
-    // The receiver lives inside the plugin: no separate AirPlay package.
-    if config.airplay_enabled {
+    if config.station_airplay() {
+        station_airplay::start(shared.clone());
+    } else if config.airplay_enabled {
         if let Err(error) = raop::start(shared.clone()).await {
             eprintln!("airplay_start_failed {error}");
         }
@@ -254,7 +256,7 @@ async fn run() -> Result<()> {
         }
         let _ = tokio::time::timeout(
             std::time::Duration::from_secs(4),
-            shutdown_shared.command("pause", "", false),
+            shutdown_shared.command("local_shutdown", "", false),
         )
         .await;
     };

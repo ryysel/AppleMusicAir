@@ -2090,6 +2090,7 @@ impl Voice {
                 .last_started
                 .is_some_and(|at| at.elapsed() < Duration::from_secs(3600));
         let airplay = view.airplay;
+        let station_owned = view.station_owns_transport(&self.shared.config);
         let queued = view.queue.current.is_some();
         drop(view);
         let candidate = parse(text, recent);
@@ -2119,6 +2120,9 @@ impl Voice {
         }
 
         if let Some((action, query)) = candidate {
+            if station_owned && action != "mode" && !crate::player::station_selection(&action) {
+                return;
+            }
             if airplay && !takeover(&action, queued, &mode) {
                 return;
             }
@@ -2927,6 +2931,7 @@ mod routing_tests {
             airplay_muted_until: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             system_muted_until: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             system_duck_until: Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            station_hold: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             hold_now: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             bluetooth: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             native_pause_at: Arc::new(std::sync::atomic::AtomicU64::new(0)),
@@ -2977,6 +2982,24 @@ mod routing_tests {
             .accept(3, "включи песню Babydoll", Some("music-one"))
             .await;
         assert!(rx.try_recv().is_err());
+    }
+    #[tokio::test]
+    async fn station_transport_is_not_claimed_before_receiver_is_ready() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (mut voice, mut rx) = fixture(listener.local_addr().unwrap().port());
+        Arc::make_mut(&mut voice.shared.config).airplay_backend =
+            crate::config::AirplayBackend::StationAirplay;
+        voice.shared.view.write().await.state = "playing".into();
+        for phrase in ["пауза", "следующий трек", "предыдущий трек"]
+        {
+            voice.accept(3, phrase, Some(phrase)).await;
+        }
+        assert!(rx.try_recv().is_err());
+        assert!(
+            tokio::time::timeout(Duration::from_millis(40), listener.accept())
+                .await
+                .is_err()
+        );
     }
     #[tokio::test]
     async fn native_requests_do_not_cancel_dialog() {

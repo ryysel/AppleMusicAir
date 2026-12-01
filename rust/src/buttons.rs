@@ -101,8 +101,10 @@ pub fn key_action(line: &str) -> Option<&'static str> {
 fn dispatch(shared: &Shared, action: &str) {
     // The panel belongs to the station unless Apple Music owns the speaker.
     let (mode, state) = match shared.view.try_read() {
-        Ok(view) => (view.mode.clone(), view.state.clone()),
-        Err(_) => return,
+        Ok(view) if !view.station_owns_transport(&shared.config) => {
+            (view.mode.clone(), view.state.clone())
+        }
+        _ => return,
     };
     if mode != "apple" {
         return;

@@ -1,6 +1,14 @@
 use anyhow::{ensure, Result};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AirplayBackend {
+    #[default]
+    Builtin,
+    StationAirplay,
+}
+
 #[derive(Clone, Deserialize)]
 pub struct Config {
     pub apple_app_token: String,
@@ -26,6 +34,8 @@ pub struct Config {
     pub max_download_bytes: u64,
     #[serde(default = "airplay_enabled")]
     pub airplay_enabled: bool,
+    #[serde(default)]
+    pub airplay_backend: AirplayBackend,
     #[serde(default)]
     pub airplay_name: Option<String>,
     #[serde(default = "airplay_port")]
@@ -223,6 +233,10 @@ fn native_music_block() -> String {
     "block".into()
 }
 impl Config {
+    pub fn station_airplay(&self) -> bool {
+        self.airplay_enabled && self.airplay_backend == AirplayBackend::StationAirplay
+    }
+
     pub fn load(private: &Path) -> Result<Self> {
         let c: Self = serde_json::from_slice(&std::fs::read(private.join("config.json"))?)?;
         ensure!(

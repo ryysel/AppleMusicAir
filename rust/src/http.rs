@@ -99,6 +99,7 @@ mod tests {
             airplay_muted_until: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             system_muted_until: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             system_duck_until: Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            station_hold: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             hold_now: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             bluetooth: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             native_pause_at: Arc::new(std::sync::atomic::AtomicU64::new(0)),

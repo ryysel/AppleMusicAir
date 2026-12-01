@@ -167,6 +167,9 @@ pub struct Audio {
     /// Set the moment the phone starts streaming, so the queue stops feeding the
     /// sink immediately instead of after the next status tick.
     hold_now: Arc<AtomicBool>,
+    /// Independent of the player tick: a catalog lookup can occupy the actor
+    /// while an external sender takes the speaker. Freeze its decoder as well.
+    pub(crate) station_hold: Arc<AtomicBool>,
     /// Alice's short duck and the shared system-duck deadline. The make-up
     /// gain is skipped while either is active, otherwise it would cancel the
     /// duck and Alice's voice would be buried under full-level music.
@@ -185,6 +188,7 @@ impl Default for Audio {
             base: 0.,
             hold: watch::channel(false).0,
             held: Arc::new(AtomicBool::new(false)),
+            station_hold: Arc::new(AtomicBool::new(false)),
             hold_now: Arc::new(AtomicBool::new(false)),
             duck: None,
             system_duck: None,
@@ -437,6 +441,7 @@ impl Audio {
         }
         let hold_rx = self.hold.subscribe();
         let hold_now = self.hold_now.clone();
+        let station_hold = self.station_hold.clone();
         let mut equalizer = crate::equalizer::Runtime::new(
             c.equalizer_config.clone(),
             c.equalizer_enabled,
@@ -496,7 +501,9 @@ impl Audio {
                     true
                 };
                 loop {
-                    let held = *hold_rx.borrow() || hold_now.load(Ordering::Relaxed);
+                    let held = *hold_rx.borrow()
+                        || hold_now.load(Ordering::Relaxed)
+                        || station_hold.load(Ordering::Relaxed);
                     match rx.recv_timeout(Duration::from_millis(5)) {
                         Ok(Block::Queue(_)) if held => {
                             // Keep aplay's ring alive while another source owns
@@ -566,6 +573,7 @@ impl Audio {
     }
     pub fn stop(&mut self) -> f64 {
         let position = self.position();
+        self.pump_done.store(true, Ordering::Relaxed);
         self.set_hold(false);
         if let Some(decoder) = &mut self.decoder {
             let _ = decoder.kill();
@@ -625,13 +633,14 @@ impl Audio {
         let queue_gain = 10f64.powf(c.queue_gain_db as f64 / 20.);
         let passthrough = c.audio_passthrough;
         let hold = self.hold.subscribe();
+        let station_hold = self.station_hold.clone();
         self.pump = Some(std::thread::Builder::new().name("queue-out".into()).spawn(
             move || {
                 let mut pcm = [0u8; 8192];
                 let mut retained = 0usize;
                 let mut fade = 1.0f64;
-                loop {
-                    let held = *hold.borrow();
+                while !done.load(Ordering::Relaxed) {
+                    let held = *hold.borrow() || station_hold.load(Ordering::Relaxed);
                     if held {
                         // Another producer (AirPlay) owns the sink now: keep the
                         // decoder pipe full and the position frozen.
@@ -755,6 +764,30 @@ mod tests {
         &pcm[start / FRAME_BYTES * FRAME_BYTES..]
     }
 
+    #[test]
+    fn external_receiver_freezes_decoder_during_lookup_and_stop_does_not_wait_for_idle() {
+        let dir = fixture("apple-station-hold");
+        script(&dir, "decoder", "exec cat /dev/zero");
+        script(&dir, "sink", "exec cat >/dev/null");
+        let mut audio = Audio::default();
+        audio.station_hold.store(true, Ordering::Relaxed);
+        let (_tx, duck) = watch::channel(None);
+        audio
+            .start(
+                &dir.join("unused"),
+                7.0,
+                &config(&dir),
+                Volume::fixture(),
+                duck,
+                Arc::default(),
+            )
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(40));
+        assert_eq!(audio.position(), 7.0);
+        assert_eq!(audio.stop(), 7.0);
+        assert!(!audio.active());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn unavailable_volume_is_silent() {
         assert_eq!(volume_gain(None, 1.), 0.);

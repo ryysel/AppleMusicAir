@@ -50,6 +50,7 @@ pub struct View {
     pub state: String,
     pub airplay: bool,
     pub airplay_attached: bool,
+    pub station_session: Option<crate::station_airplay::Session>,
     /// Track metadata reported by the phone, when it sends any.
     pub airplay_track: Option<String>,
     /// Quasar is playing an alarm, a timer, a call or Quasar music.
@@ -74,6 +75,15 @@ pub struct View {
     pub error: Option<String>,
     pub last_started: Option<Instant>,
 }
+impl View {
+    pub fn station_owns_transport(&self, config: &Config) -> bool {
+        config.station_airplay()
+            && self
+                .station_session
+                .as_ref()
+                .is_none_or(|s| s.owns_transport())
+    }
+}
 impl Default for View {
     fn default() -> Self {
         Self {
@@ -81,6 +91,7 @@ impl Default for View {
             state: "paused".into(),
             airplay: false,
             airplay_attached: false,
+            station_session: None,
             airplay_track: None,
             system_active: false,
             system_duck: false,
@@ -117,6 +128,7 @@ pub struct Shared {
     pub system_duck_until: Arc<AtomicU64>,
     /// Set the instant the phone streams: the queue stops feeding the sink at once.
     pub hold_now: Arc<AtomicBool>,
+    pub station_hold: Arc<AtomicBool>,
     /// A Bluetooth source is streaming.
     pub bluetooth: Arc<AtomicBool>,
     /// Last time we asked the station to pause its own player (a Keyboard
@@ -171,6 +183,9 @@ fn needs_airplay_release(action: &str) -> bool {
             | "seek"
             | "dislike"
     )
+}
+pub fn station_selection(action: &str) -> bool {
+    needs_airplay_release(action) && !matches!(action, "seek" | "dislike")
 }
 fn music_intro(title: &str) -> String {
     let tags = regex::Regex::new(r"<[^>]{0,200}>").expect("static title pattern");
@@ -244,7 +259,7 @@ impl Shared {
         let v = self.view.read().await;
         let native = self.volume.snapshot();
         let native_music = self.native_music.read().await.clone();
-        json!({"state":v.state,"current":v.queue.current,"next":v.queue.upcoming.iter().take(5).collect::<Vec<_>>(),"position":v.queue.position,"duration":v.queue.current.as_ref().map(|t|t.duration).unwrap_or(0.),"auto_advances":v.auto_advances,"airplay_active":v.airplay,"airplay_attached":v.airplay_attached,"airplay_track":v.airplay_track,"mode":v.mode,"shuffle":v.shuffle,"native_music":native_music,"system_active":v.system_active,"system_duck":v.system_duck,"system_media":v.system_media,"bluetooth_active":v.bluetooth_active,"system_alert":v.system_alert,"airplay_volume_db":v.airplay_volume_db,"held":v.held,"radio":v.queue.radio,"station":v.queue.station,"source":v.queue.source,"last_error":v.error,"volume":native["volume"],"playback_backend":"alsa","voice_connected":*self.speech.borrow()!=u64::MAX,"implementation":"rust","version":env!("CARGO_PKG_VERSION")})
+        json!({"state":v.state,"current":v.queue.current,"next":v.queue.upcoming.iter().take(5).collect::<Vec<_>>(),"position":v.queue.position,"duration":v.queue.current.as_ref().map(|t|t.duration).unwrap_or(0.),"auto_advances":v.auto_advances,"airplay_active":v.airplay,"airplay_attached":v.airplay_attached,"station_airplay_ready":self.config.station_airplay().then(|| v.station_session.is_some()),"airplay_track":v.airplay_track,"mode":v.mode,"shuffle":v.shuffle,"native_music":native_music,"system_active":v.system_active,"system_duck":v.system_duck,"system_media":v.system_media,"bluetooth_active":v.bluetooth_active,"system_alert":v.system_alert,"airplay_volume_db":v.airplay_volume_db,"held":v.held,"radio":v.queue.radio,"station":v.queue.station,"source":v.queue.source,"last_error":v.error,"volume":native["volume"],"playback_backend":"alsa","voice_connected":*self.speech.borrow()!=u64::MAX,"implementation":"rust","version":env!("CARGO_PKG_VERSION")})
     }
     pub fn speak(&self, text: String) {
         let this = self.clone();
@@ -286,6 +301,7 @@ pub struct Player {
     hold_since: Option<Instant>,
     /// The phone was paused because a system sound took the speaker.
     system_airplay_paused: bool,
+    station_paused_for_system: Option<crate::station_airplay::Session>,
     /// Resume the queue once a Quasar music player we cancelled goes away.
     resume_after_block: bool,
     /// Last time we asked Quasar to stop its own music.
@@ -341,11 +357,13 @@ impl Player {
             system_muted_until: Arc::new(AtomicU64::new(0)),
             system_duck_until: Arc::new(AtomicU64::new(0)),
             hold_now: Arc::new(AtomicBool::new(false)),
+            station_hold: Arc::new(AtomicBool::new(apple.config.station_airplay())),
             bluetooth: Arc::new(AtomicBool::new(false)),
             native_pause_at: Arc::new(AtomicU64::new(0)),
             output: Arc::new(std::sync::Mutex::new(None)),
         };
         let mut audio = Audio::default();
+        audio.station_hold = shared.station_hold.clone();
         audio.share_please_hold(shared.hold_now.clone());
         audio.share_duck(shared.duck.subscribe(), shared.system_duck_until.clone());
         (
@@ -366,6 +384,7 @@ impl Player {
                 hold_reason: None,
                 hold_since: None,
                 system_airplay_paused: false,
+                station_paused_for_system: None,
                 resume_after_block: false,
                 native_guard_at: None,
                 native_attempts: 0,
@@ -383,6 +402,7 @@ impl Player {
         let media = out.system_media;
         let alert = out.system_alert;
         let volume = out.airplay_volume_db;
+        let station_session = out.station_session.take();
         *out = self.view.clone();
         out.airplay = airplay;
         out.airplay_attached = attached;
@@ -392,6 +412,7 @@ impl Player {
         out.system_media = media;
         out.system_alert = alert;
         out.airplay_volume_db = volume;
+        out.station_session = station_session;
     }
     async fn checkpoint(&mut self) -> Result<()> {
         let temp = self.private.join("queue.tmp");
@@ -444,7 +465,12 @@ impl Player {
             Ok::<_, anyhow::Error>(())
         };
         let (file, ()) = tokio::try_join!(prepare, handoff)?;
-        if self.shared.view.read().await.airplay {
+        self.finish_station_hold().await?;
+        let receiver_busy = {
+            let view = self.shared.view.read().await;
+            view.airplay || view.station_owns_transport(&self.shared.config)
+        };
+        if receiver_busy {
             bail!("Сначала отключите AirPlay на телефоне.");
         }
         self.audio.start(
@@ -819,14 +845,42 @@ impl Player {
             self.block_native_media().await?;
             return Ok(String::new());
         }
-        let (airplay, attached) = {
+        let external = self.shared.config.station_airplay();
+        let (airplay, attached, station_owned, session) = {
             let view = self.shared.view.read().await;
-            (view.airplay, view.airplay_attached)
+            (
+                view.airplay,
+                view.airplay_attached,
+                view.station_owns_transport(&self.shared.config),
+                view.station_session.clone(),
+            )
         };
+        if station_owned && !matches!(j.action.as_str(), "mode" | "local_shutdown") {
+            let session = session
+                .as_ref()
+                .ok_or_else(|| anyhow!("Нет связи со Station-airplay."))?;
+            if station_selection(&j.action) && (j.voice || j.reply.is_some()) {
+                crate::station_airplay::release(&self.shared, session).await?;
+                self.station_paused_for_system = None;
+                self.finish_station_hold().await?;
+            } else if let Some(method) = crate::station_airplay::transport_method(&j.action) {
+                // Voice and button events already reach Station-airplay. Only an
+                // explicit local API call needs to be forwarded to the sender.
+                if j.reply.is_some() {
+                    crate::station_airplay::command(session, method).await?;
+                }
+                return Ok("AirPlay.".into());
+            } else {
+                bail!("Сейчас колонкой управляет Station-airplay.");
+            }
+        }
         // Transport belongs to the phone while its AirPlay session is attached.
         // Pausing it and resuming our queue caused a tug-of-war: the phone
         // reconnected, took the speaker back, and the queue stayed held.
-        if (airplay || attached) && matches!(j.action.as_str(), "resume" | "next" | "previous") {
+        if !external
+            && (airplay || attached)
+            && matches!(j.action.as_str(), "resume" | "next" | "previous")
+        {
             let action = j.action.clone();
             let sent = tokio::task::spawn_blocking(move || match action.as_str() {
                 "resume" => crate::raop::resume(),
@@ -847,13 +901,20 @@ impl Player {
                 bail!("Не удалось управлять AirPlay.");
             }
         }
-        let released = if (airplay || attached) && needs_airplay_release(&j.action) {
+        let released = if !external && (airplay || attached) && needs_airplay_release(&j.action) {
             self.release_airplay().await;
             true
         } else {
             false
         };
-        if airplay && !released && !matches!(j.action.as_str(), "pause" | "stop" | "speak_text") {
+        if !external
+            && airplay
+            && !released
+            && !matches!(
+                j.action.as_str(),
+                "pause" | "stop" | "local_shutdown" | "speak_text"
+            )
+        {
             bail!("Сейчас играет AirPlay.");
         }
         match j.action.as_str() {
@@ -923,11 +984,11 @@ impl Player {
                 self.prefetch().await;
                 Ok("Предыдущая.".into())
             }
-            "pause" | "stop" => {
+            "pause" | "stop" | "local_shutdown" => {
                 // While the phone streams, "пауза" belongs to the phone.
                 let airplay = {
                     let view = self.shared.view.read().await;
-                    view.airplay && !view.held
+                    !external && view.airplay && !view.held
                 };
                 if airplay {
                     let paused = tokio::task::spawn_blocking(crate::raop::pause)
@@ -1089,6 +1150,23 @@ impl Player {
         }
         // Like the recipe, playback failures are logged, not a second spoken reply.
     }
+    /// The monitor latches this gate even during slow catalog work. Only the
+    /// actor clears it, after saving the interrupted position and seeing idle.
+    async fn finish_station_hold(&mut self) -> Result<()> {
+        if !self.shared.station_hold.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        if self.audio.active() {
+            self.view.queue.position = self.audio.stop();
+            self.view.state = "paused".into();
+            self.checkpoint().await?;
+        }
+        let view = self.shared.view.read().await;
+        if !view.station_owns_transport(&self.shared.config) {
+            self.shared.station_hold.store(false, Ordering::Relaxed);
+        }
+        Ok(())
+    }
     /// Mute the queue for whatever owns the speaker right now: AirPlay or one of
     /// the station's own sounds (alarm, timer, call, Alice). The position freezes
     /// and the queue picks up from the same second when the sound ends.
@@ -1099,6 +1177,7 @@ impl Player {
         system: bool,
         alert: bool,
         bluetooth: bool,
+        session: Option<crate::station_airplay::Session>,
     ) -> Result<()> {
         // AirPlay and Bluetooth are both external owners. When AirPlay connects
         // while the phone is streaming, AirPlay takes the speaker and the phone
@@ -1107,6 +1186,30 @@ impl Player {
             if crate::bt::pause().await {
                 self.shared.bluetooth.store(false, Ordering::Relaxed);
                 println!("airplay_takeover=bluetooth_paused");
+            }
+        }
+        if self.shared.config.station_airplay() {
+            self.finish_station_hold().await?;
+            if let Some(paused) = self.station_paused_for_system.as_ref() {
+                if !session.as_ref().is_some_and(|s| s.same_sender(paused)) {
+                    self.station_paused_for_system = None;
+                }
+            }
+            if session.as_ref().is_none_or(|s| s.owns_transport()) {
+                self.view.held = true;
+                self.hold_reason = Some(HoldReason::AirPlay);
+                self.resume_after_block = false;
+                if let Some(s) = session {
+                    if system && airplay && self.station_paused_for_system.is_none() {
+                        if crate::station_airplay::command(&s, "Pause").await.is_ok() {
+                            self.station_paused_for_system = Some(s);
+                        }
+                    } else if !system && self.station_paused_for_system.take().is_some() && !airplay
+                    {
+                        let _ = crate::station_airplay::command(&s, "Play").await;
+                    }
+                }
+                return Ok(());
             }
         }
         let want = if system {
@@ -1311,18 +1414,19 @@ impl Player {
         // AirPlay and the station's own sounds (alarm, timer, call, Alice's
         // answer) take the speaker: the queue is muted in place, the position
         // frozen, and the sink stays alive.
-        let (airplay, attached, system, alert) = {
+        let (airplay, attached, system, alert, session) = {
             let view = self.shared.view.read().await;
             (
                 view.airplay,
                 view.airplay_attached,
                 view.system_active,
                 view.system_alert,
+                view.station_session.clone(),
             )
         };
         let bluetooth = self.shared.bluetooth.load(Ordering::Relaxed);
         self.view.bluetooth_active = bluetooth;
-        self.sync_hold(airplay, attached, system, alert, bluetooth)
+        self.sync_hold(airplay, attached, system, alert, bluetooth, session)
             .await?;
         if self.audio.active() {
             self.view.queue.position = self.audio.position();
@@ -1370,7 +1474,15 @@ impl Player {
                 self.shared.native_music.read().await.clone(),
             )
         };
-        if mode != "apple" || policy != "block" {
+        if self
+            .shared
+            .view
+            .read()
+            .await
+            .station_owns_transport(&self.shared.config)
+            || mode != "apple"
+            || policy != "block"
+        {
             return Ok(());
         }
         let now = mono_ms();
@@ -1415,7 +1527,16 @@ impl Player {
                 self.shared.native_music.read().await.clone(),
             )
         };
-        if mode != "apple" || policy == "allow" || !media {
+        if self
+            .shared
+            .view
+            .read()
+            .await
+            .station_owns_transport(&self.shared.config)
+            || mode != "apple"
+            || policy == "allow"
+            || !media
+        {
             // Nothing of the station's is playing, so the next start is a new
             // event and may be stopped immediately.
             if !media {
@@ -1467,6 +1588,11 @@ impl Player {
     /// Switch the music source between the station's own and Apple Music.
     async fn switch_mode(&mut self, mode: &str, voice: bool) -> Result<String> {
         let mode = if mode == "apple" { "apple" } else { "native" };
+        if mode == "native" && self.shared.config.station_airplay() && self.audio.active() {
+            self.view.queue.position = self.audio.stop();
+            self.view.state = "paused".into();
+            self.checkpoint().await?;
+        }
         self.view.mode = mode.into();
         if let Ok(preferences) = &mut self.preferences {
             preferences.set_mode(mode);
