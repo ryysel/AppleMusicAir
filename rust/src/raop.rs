@@ -8,8 +8,8 @@
 use crate::{
     audio::Output,
     config::Config,
-    playout::{self, Playout},
     player::Shared,
+    playout::{self, Playout},
 };
 use shairplay::{
     Ap1Encryption, AudioFormat, AudioHandler, AudioSession, AudioTiming, BindConfig, RaopServer,
@@ -216,8 +216,7 @@ impl Session {
         let system_muted = self.inner.shared.system_muted_until.load(Ordering::Relaxed) > now;
         let system_ducked = self.inner.shared.system_duck_until.load(Ordering::Relaxed) > now;
         let silent = self.inner.airplay_silent.load(Ordering::Relaxed)
-            || (!passthrough
-                && (system_muted || self.inner.shared.airplay_muted()));
+            || (!passthrough && (system_muted || self.inner.shared.airplay_muted()));
         let duck_fraction = (self.inner.shared.config.system_duck_percent.min(100) as f64) / 100.;
         let gain = if silent {
             0.
@@ -302,7 +301,9 @@ fn push_volume(inner: &Arc<Inner>, percent: u32) -> bool {
     let Some(remote) = remote else {
         return false;
     };
-    inner.last_pushed.store(crate::player::mono_ms(), Ordering::Relaxed);
+    inner
+        .last_pushed
+        .store(crate::player::mono_ms(), Ordering::Relaxed);
     match remote.send_command(RemoteCommand::SetVolume(percent.min(100) as u8)) {
         Ok(()) => {
             println!("volume_to_phone={percent}");
@@ -316,9 +317,11 @@ fn push_volume(inner: &Arc<Inner>, percent: u32) -> bool {
 }
 
 fn native_percent(inner: &Inner) -> u32 {
-    inner.shared.volume.percent().unwrap_or_else(|| {
-        inner.confirmed_percent.load(Ordering::Relaxed) as u32
-    })
+    inner
+        .shared
+        .volume
+        .percent()
+        .unwrap_or_else(|| inner.confirmed_percent.load(Ordering::Relaxed) as u32)
 }
 
 /// Inverse of `db_to_percent`: the dB the phone's slider should report for a
@@ -393,8 +396,8 @@ async fn volume_loop(inner: Arc<Inner>) {
         let db = inner.volume_db.load(Ordering::Relaxed) as f32 / 100.;
         let seen = inner.volume_seen.load(Ordering::Relaxed);
         let native = native_percent(&inner);
-        let since_write = crate::player::mono_ms()
-            .saturating_sub(inner.last_applied.load(Ordering::Relaxed));
+        let since_write =
+            crate::player::mono_ms().saturating_sub(inner.last_applied.load(Ordering::Relaxed));
         let decision = volume_step(
             db,
             cfg.airplay_volume_bind && seen,
@@ -448,16 +451,19 @@ async fn volume_loop(inner: Arc<Inner>) {
                 };
                 // The phone at zero mutes the AirPlay stream only: the queue must
                 // not be left silent when a voice command takes the speaker back.
-                inner
-                    .airplay_silent
-                    .store(cfg.airplay_volume_bind && seen && target == 0, Ordering::Relaxed);
+                inner.airplay_silent.store(
+                    cfg.airplay_volume_bind && seen && target == 0,
+                    Ordering::Relaxed,
+                );
                 inner
                     .last_applied
                     .store(crate::player::mono_ms(), Ordering::Relaxed);
                 let applied = crate::volume::set_percent(&cfg.luna_url, next).await;
                 current = next;
                 known = next;
-                inner.confirmed_percent.store(next as u64, Ordering::Relaxed);
+                inner
+                    .confirmed_percent
+                    .store(next as u64, Ordering::Relaxed);
                 println!("volume_bind percent={next} target={target} db={db:.1} applied={applied}");
             }
             VolumeStep::Idle => {
@@ -606,7 +612,11 @@ fn hardware_address(config: &Config) -> Vec<u8> {
 }
 
 fn speaker_name(config: &Config) -> String {
-    if let Some(name) = config.airplay_name.as_deref().filter(|name| !name.is_empty()) {
+    if let Some(name) = config
+        .airplay_name
+        .as_deref()
+        .filter(|name| !name.is_empty())
+    {
         return name.to_string();
     }
     let host = std::fs::read_to_string("/proc/sys/kernel/hostname")
@@ -638,9 +648,7 @@ pub async fn start(shared: Shared) -> anyhow::Result<()> {
         track: Mutex::new(None),
     });
     let handler = Arc::new(Handler(inner.clone()));
-    let bind = BindConfig::new()
-        .port(config.airplay_port)
-        .exact_port();
+    let bind = BindConfig::new().port(config.airplay_port).exact_port();
     let mut builder = RaopServer::builder()
         .name(speaker_name(&config))
         .hwaddr(hardware_address(&config))

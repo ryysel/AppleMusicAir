@@ -251,9 +251,7 @@ fn read(path: &Path, preamp_db: Option<f32>) -> Result<Option<Equalizer>, String
     // Quasar feeds its equalizer through a preamp volume; the safe, common
     // choice is to compensate the largest boost so a +10 dB band cannot clip.
     // `equalizer_preamp_db` overrides it if the station's own preamp differs.
-    let preamp_db = preamp_db
-        .map(f64::from)
-        .unwrap_or(-max_gain.max(0.));
+    let preamp_db = preamp_db.map(f64::from).unwrap_or(-max_gain.max(0.));
     let preamp = 10f64.powf(preamp_db / 20.) as f32;
     Ok(Some(Equalizer::from_bands(&settings.bands, preamp)))
 }
@@ -335,10 +333,8 @@ mod tests {
     use super::*;
 
     fn config_file(tag: &str, json: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!(
-            "equalizer-{tag}-{}.dat",
-            uuid::Uuid::new_v4()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("equalizer-{tag}-{}.dat", uuid::Uuid::new_v4()));
         let mut bytes = b"\x01\x02binary-prefix".to_vec();
         bytes.extend_from_slice(json.as_bytes());
         std::fs::write(&path, bytes).unwrap();
@@ -360,9 +356,9 @@ mod tests {
     fn sine(freq: f64, frames: usize) -> Vec<u8> {
         let mut pcm = Vec::with_capacity(frames * 4);
         for index in 0..frames {
-            let value =
-                (0.25 * (2. * std::f64::consts::PI * freq * index as f64 / SAMPLE_RATE).sin()
-                    * 32767.) as i16;
+            let value = (0.25
+                * (2. * std::f64::consts::PI * freq * index as f64 / SAMPLE_RATE).sin()
+                * 32767.) as i16;
             pcm.extend_from_slice(&value.to_le_bytes());
             pcm.extend_from_slice(&value.to_le_bytes());
         }

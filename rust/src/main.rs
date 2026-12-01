@@ -134,7 +134,10 @@ async fn run() -> Result<()> {
             {
                 Ok(response) if response.status().is_success() => break,
                 Ok(response) if attempt < 30 => {
-                    eprintln!("luna_runtime_status={} attempt={attempt}", response.status());
+                    eprintln!(
+                        "luna_runtime_status={} attempt={attempt}",
+                        response.status()
+                    );
                 }
                 Ok(_) => {
                     return Err(anyhow::anyhow!("Luna runtime denied exec permission"));

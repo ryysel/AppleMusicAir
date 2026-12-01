@@ -6,7 +6,12 @@ use reqwest::{Client, Method, Response};
 use rsa::{pkcs1::DecodeRsaPrivateKey, pkcs8::DecodePrivateKey, RsaPrivateKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+    sync::Arc,
+    time::Duration,
+};
 use tokio::{io::AsyncWriteExt, sync::Mutex};
 use widevine::device::{DeviceType, SecurityLevel};
 use widevine::{Cdm, Device, LicenseType, Pssh};
@@ -69,7 +74,8 @@ fn valid_station_id(id: &str) -> bool {
     id.len() > 3
         && id.len() <= 128
         && id.starts_with("ra.")
-        && id.bytes()
+        && id
+            .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
 }
 /// One resolved catalog selection: a queue of tracks and, for radio, the
@@ -275,9 +281,7 @@ impl Apple {
                 .as_str()
                 .unwrap_or_default()
                 .to_lowercase();
-            if name.contains("favourite")
-                || name.contains("favorite")
-                || name.contains("любим")
+            if name.contains("favourite") || name.contains("favorite") || name.contains("любим")
             {
                 found = playlist["id"].as_str().map(str::to_string);
                 break;
@@ -326,10 +330,7 @@ impl Apple {
             .into_iter()
             .flatten()
             .any(|artist| {
-                name_score(
-                    query,
-                    artist["attributes"]["name"].as_str().unwrap_or(""),
-                ) == EXACT
+                name_score(query, artist["attributes"]["name"].as_str().unwrap_or("")) == EXACT
             });
         if exact_artist {
             return self.select(query, "artist").await;
@@ -460,13 +461,13 @@ impl Apple {
             return Ok(Selection::tracks(vec![], "search", None));
         };
         ensure!(valid_catalog_id(id), "Invalid catalog ID");
-        let name = item["attributes"]["name"].as_str().unwrap_or("").to_string();
+        let name = item["attributes"]["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         let tracks = if mode == "artist" {
             self.tracks(
-                format!(
-                    "catalog/{}/artists/{id}/view/top-songs",
-                    self.storefront
-                ),
+                format!("catalog/{}/artists/{id}/view/top-songs", self.storefront),
                 vec![("limit", "50")],
             )
             .await?
@@ -721,9 +722,7 @@ impl Apple {
                 if let Some(item) = best_in(&data["results"], "artists", value) {
                     let name = item["attributes"]["name"].as_str().unwrap_or("");
                     let id = item["id"].as_str().unwrap_or_default();
-                    if name_score(value, name) >= 400
-                        && id.chars().all(|c| c.is_ascii_digit())
-                    {
+                    if name_score(value, name) >= 400 && id.chars().all(|c| c.is_ascii_digit()) {
                         return self
                             .radio_selection(
                                 Station {
@@ -742,8 +741,8 @@ impl Apple {
                     .flatten()
                     .filter_map(Track::parse)
                     .collect::<Vec<_>>();
-                let track = best_track(value, &tracks)
-                    .ok_or_else(|| anyhow!("Не нашла «{value}»."))?;
+                let track =
+                    best_track(value, &tracks).ok_or_else(|| anyhow!("Не нашла «{value}»."))?;
                 self.radio_selection(
                     Station {
                         id: format!("ra.{}", track.id),
@@ -757,7 +756,10 @@ impl Apple {
         }
     }
     async fn radio_selection(&self, station: Station, source: &str) -> Result<Selection> {
-        ensure!(!station.live, "Прямой эфир Apple Music пока не поддерживается.");
+        ensure!(
+            !station.live,
+            "Прямой эфир Apple Music пока не поддерживается."
+        );
         let tracks = self.station_tracks(&station.id, 10).await?;
         ensure!(!tracks.is_empty(), "Станция пока не отдаёт треки.");
         Ok(Selection::radio(station, tracks, source))
@@ -988,32 +990,32 @@ impl Apple {
             if !valid_catalog_id(id) {
                 continue;
             }
-            let name = item["attributes"]["name"].as_str().unwrap_or("").to_string();
+            let name = item["attributes"]["name"]
+                .as_str()
+                .unwrap_or("")
+                .to_string();
             let tracks = match kind {
-                "albums" => {
-                    self.tracks(
+                "albums" => self
+                    .tracks(
                         format!("catalog/{}/albums/{id}/tracks", self.storefront),
                         vec![("limit", "100")],
                     )
                     .await
-                    .unwrap_or_default()
-                }
-                "playlists" if id.starts_with("pl.") => {
-                    self.tracks(
+                    .unwrap_or_default(),
+                "playlists" if id.starts_with("pl.") => self
+                    .tracks(
                         format!("catalog/{}/playlists/{id}/tracks", self.storefront),
                         vec![("limit", "100")],
                     )
                     .await
-                    .unwrap_or_default()
-                }
-                "playlists" if id.starts_with("p.") => {
-                    self.tracks(
+                    .unwrap_or_default(),
+                "playlists" if id.starts_with("p.") => self
+                    .tracks(
                         format!("me/library/playlists/{id}/tracks"),
                         vec![("limit", "100")],
                     )
                     .await
-                    .unwrap_or_default()
-                }
+                    .unwrap_or_default(),
                 "stations" if valid_station_id(id) => {
                     if let Ok(tracks) = self.station_tracks(id, 10).await {
                         if !tracks.is_empty() {
@@ -1236,10 +1238,7 @@ impl Apple {
             };
             let tracks = self
                 .tracks(
-                    format!(
-                        "catalog/{}/artists/{id}/view/top-songs",
-                        self.storefront
-                    ),
+                    format!("catalog/{}/artists/{id}/view/top-songs", self.storefront),
                     vec![("limit", "10")],
                 )
                 .await?;
@@ -1579,9 +1578,7 @@ fn lyrics_track(songs: &[Value]) -> Option<Track> {
             .unwrap_or("")
             .to_lowercase();
         score += artists.get(&artist).copied().unwrap_or(0) * 5;
-        if let (Some(date), Some(oldest)) =
-            (attributes["releaseDate"].as_str(), oldest)
-        {
+        if let (Some(date), Some(oldest)) = (attributes["releaseDate"].as_str(), oldest) {
             if date == oldest {
                 score += 20;
             }
@@ -1690,7 +1687,12 @@ fn best_station(query: &str, stations: &[Station]) -> Option<Station> {
         .iter()
         .filter(|station| !station.live)
         .enumerate()
-        .max_by_key(|(index, station)| (station_score(query, &station.name), std::cmp::Reverse(*index)))
+        .max_by_key(|(index, station)| {
+            (
+                station_score(query, &station.name),
+                std::cmp::Reverse(*index),
+            )
+        })
         .map(|(_, station)| station.clone())
 }
 fn collect_stations(value: &Value, out: &mut Vec<Station>) {
@@ -1756,12 +1758,7 @@ pub fn genre_alias(query: &str) -> Option<(&'static str, &'static str, &'static 
             "поп",
             "попа",
         ),
-        (
-            &["джаз", "джаза", "джазу", "jazz"],
-            "Jazz",
-            "джаз",
-            "джаза",
-        ),
+        (&["джаз", "джаза", "джазу", "jazz"], "Jazz", "джаз", "джаза"),
         (
             &[
                 "классика",
@@ -1877,12 +1874,7 @@ pub fn genre_alias(query: &str) -> Option<(&'static str, &'static str, &'static 
             "метала",
         ),
         (&["кантри", "country"], "Country", "кантри", "кантри"),
-        (
-            &["блюз", "блюза", "blues"],
-            "Blues",
-            "блюз",
-            "блюза",
-        ),
+        (&["блюз", "блюза", "blues"], "Blues", "блюз", "блюза"),
         (&["регги", "reggae"], "Reggae", "регги", "регги"),
         (
             &["латина", "латину", "латины", "латино", "latin"],
@@ -2005,7 +1997,8 @@ pub fn genre_alias(query: &str) -> Option<(&'static str, &'static str, &'static 
                 stripped = rest.trim().to_string();
             }
         }
-        for suffix in [" музыку", " музыка", " музыки", " песни", " трек", " треки"] {
+        for suffix in [" музыку", " музыка", " музыки", " песни", " трек", " треки"]
+        {
             if let Some(rest) = stripped.strip_suffix(suffix) {
                 stripped = rest.trim().to_string();
             }
@@ -2061,14 +2054,7 @@ mod tests {
         assert_eq!(normalize("Ёлка — LIVE"), "елка live");
     }
 
-    fn song(
-        id: &str,
-        name: &str,
-        artist: &str,
-        date: &str,
-        master: bool,
-        lyrics: bool,
-    ) -> Value {
+    fn song(id: &str, name: &str, artist: &str, date: &str, master: bool, lyrics: bool) -> Value {
         json!({
             "id": id,
             "type": "songs",

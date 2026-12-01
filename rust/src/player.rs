@@ -347,10 +347,7 @@ impl Player {
         };
         let mut audio = Audio::default();
         audio.share_please_hold(shared.hold_now.clone());
-        audio.share_duck(
-            shared.duck.subscribe(),
-            shared.system_duck_until.clone(),
-        );
+        audio.share_duck(shared.duck.subscribe(), shared.system_duck_until.clone());
         (
             Self {
                 shared,
@@ -657,7 +654,11 @@ impl Player {
         // Apple's own rating first: it is what the phone and "Любимые треки" show.
         let rated = self.apple.rate(&track.id, liked).await;
         match &rated {
-            Ok(()) => println!("apple_rate song_id={} value={}", track.id, if liked { 1 } else { -1 }),
+            Ok(()) => println!(
+                "apple_rate song_id={} value={}",
+                track.id,
+                if liked { 1 } else { -1 }
+            ),
             Err(error) => println!("apple_rate_failed song_id={} error={error}", track.id),
         }
         let mut preferences = self
@@ -713,9 +714,8 @@ impl Player {
         // Mute our AirPlay output immediately and keep the queue from yielding
         // again while the phone finishes pausing and stops sending packets.
         let cfg = &self.shared.config;
-        self.shared.mute_airplay(Duration::from_millis(
-            cfg.airplay_release_ms + 3000,
-        ));
+        self.shared
+            .mute_airplay(Duration::from_millis(cfg.airplay_release_ms + 3000));
         {
             let mut view = self.shared.view.write().await;
             view.airplay = false;
@@ -826,9 +826,7 @@ impl Player {
         // Transport belongs to the phone while its AirPlay session is attached.
         // Pausing it and resuming our queue caused a tug-of-war: the phone
         // reconnected, took the speaker back, and the queue stayed held.
-        if (airplay || attached)
-            && matches!(j.action.as_str(), "resume" | "next" | "previous")
-        {
+        if (airplay || attached) && matches!(j.action.as_str(), "resume" | "next" | "previous") {
             let action = j.action.clone();
             let sent = tokio::task::spawn_blocking(move || match action.as_str() {
                 "resume" => crate::raop::resume(),
@@ -874,9 +872,9 @@ impl Player {
             "like" => self.rate_current(true, j.voice).await,
             "dislike" => self.rate_current(false, j.voice).await,
             "play" | "auto" | "artist" | "album" | "playlist" | "library" | "favorites"
-            | "radio" | "charts" | "genre" | "for_you" | "recent"
-            | "library_playlists" | "library_playlist" | "library_albums"
-            | "library_artists" | "artist_albums" | "lyrics" | "smart" => {
+            | "radio" | "charts" | "genre" | "for_you" | "recent" | "library_playlists"
+            | "library_playlist" | "library_albums" | "library_artists" | "artist_albums"
+            | "lyrics" | "smart" => {
                 // A new selection supersedes speculative work for the old queue.
                 if let Some(task) = self.prefetch.take() {
                     task.abort();
@@ -1174,8 +1172,8 @@ impl Player {
                     .take()
                     .map(|at| at.elapsed())
                     .unwrap_or_default();
-                let short = held_for
-                    < Duration::from_millis(self.shared.config.system_resume_max_ms);
+                let short =
+                    held_for < Duration::from_millis(self.shared.config.system_resume_max_ms);
                 if phone_was_paused {
                     // The phone lost the speaker to the alarm: give it back.
                     self.resume_phone(attached).await;
@@ -1197,7 +1195,9 @@ impl Player {
                             }
                             Err(error) => {
                                 self.view.state = "paused".into();
-                                println!("hold_end reason={reason:?} blocked=true resume_failed {error}");
+                                println!(
+                                    "hold_end reason={reason:?} blocked=true resume_failed {error}"
+                                );
                             }
                         }
                     } else {
@@ -1264,10 +1264,7 @@ impl Player {
                 match task.await {
                     Ok(Ok(tracks)) => {
                         if self.merge_upcoming(tracks) > 0 {
-                            println!(
-                                "radio_refill queued={}",
-                                self.view.queue.upcoming.len()
-                            );
+                            println!("radio_refill queued={}", self.view.queue.upcoming.len());
                             self.prefetch().await;
                         }
                     }
@@ -1368,7 +1365,10 @@ impl Player {
     async fn block_native_media(&mut self) -> Result<()> {
         let (mode, policy) = {
             let view = self.shared.view.read().await;
-            (view.mode.clone(), self.shared.native_music.read().await.clone())
+            (
+                view.mode.clone(),
+                self.shared.native_music.read().await.clone(),
+            )
         };
         if mode != "apple" || policy != "block" {
             return Ok(());
@@ -1446,9 +1446,7 @@ impl Player {
         tokio::spawn(async move {
             // Only the lightweight IPC cancel here; see block_native_media.
             let cleared = crate::wire::cancel_dialog(port).await.is_ok();
-            println!(
-                "native_music_blocked cleared={cleared} attempts={attempts}"
-            );
+            println!("native_music_blocked cleared={cleared} attempts={attempts}");
         });
         if self.view.queue.current.is_some() {
             self.resume_after_block = true;
@@ -1524,7 +1522,8 @@ impl Player {
     }
 
     /// Turn the random order of playlists on or off.
-    async fn switch_shuffle(&mut self, value: &str, voice: bool) -> Result<String> {        let on = value != "off";
+    async fn switch_shuffle(&mut self, value: &str, voice: bool) -> Result<String> {
+        let on = value != "off";
         if let Ok(preferences) = &mut self.preferences {
             preferences.set_shuffle(on);
             if let Err(error) = preferences.save(&self.private).await {
@@ -1705,7 +1704,14 @@ mod airplay_tests {
             assert!(needs_airplay_release(action), "{action}");
         }
         for action in [
-            "pause", "stop", "like", "now", "announce_now", "speak_text", "resume", "next",
+            "pause",
+            "stop",
+            "like",
+            "now",
+            "announce_now",
+            "speak_text",
+            "resume",
+            "next",
             "previous",
         ] {
             assert!(!needs_airplay_release(action), "{action}");

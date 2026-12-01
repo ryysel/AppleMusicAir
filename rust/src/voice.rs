@@ -9,7 +9,10 @@ use std::{
 };
 use tokio::sync::Mutex;
 pub(crate) fn clean(text: &str) -> String {
-    let text = text.to_lowercase().replace('ё', "е").replace([',', ';'], " ");
+    let text = text
+        .to_lowercase()
+        .replace('ё', "е")
+        .replace([',', ';'], " ");
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut text = text.as_str();
     if let Some(rest) = text.strip_prefix("алиса ") {
@@ -70,10 +73,10 @@ pub fn takeover(action: &str, has_queue: bool, mode: &str) -> bool {
     }
     match action {
         "resume" => has_queue,
-        "play" | "auto" | "artist" | "album" | "playlist" | "library" | "favorites"
-        | "similar" | "radio" | "charts" | "genre" | "for_you" | "recent"
-        | "library_playlists" | "library_playlist" | "library_albums" | "library_artists"
-        | "artist_albums" | "lyrics" | "smart" => true,
+        "play" | "auto" | "artist" | "album" | "playlist" | "library" | "favorites" | "similar"
+        | "radio" | "charts" | "genre" | "for_you" | "recent" | "library_playlists"
+        | "library_playlist" | "library_albums" | "library_artists" | "artist_albums"
+        | "lyrics" | "smart" => true,
         _ => false,
     }
 }
@@ -515,17 +518,30 @@ fn charts_command(q: &str) -> Option<(String, String)> {
     if !chart_word(chart) {
         return None;
     }
-    let mut tail = if leading_qualifier { after_second } else { rest };
+    let mut tail = if leading_qualifier {
+        after_second
+    } else {
+        rest
+    };
     tail = tail.trim();
     tail = tail
         .strip_prefix("100 ")
         .or_else(|| tail.strip_prefix("10 "))
         .unwrap_or(tail)
         .trim();
-    if ["альбомов", "альбомы", "альбома", "пластинок", "пластинки"].contains(&tail) {
+    if ["альбомов", "альбомы", "альбома", "пластинок", "пластинки"].contains(&tail)
+    {
         return Some(("charts".into(), "albums".into()));
     }
-    if ["плейлистов", "плейлисты", "плейлиста", "сборников", "сборники"].contains(&tail) {
+    if [
+        "плейлистов",
+        "плейлисты",
+        "плейлиста",
+        "сборников",
+        "сборники",
+    ]
+    .contains(&tail)
+    {
         return Some(("charts".into(), "playlists".into()));
     }
     if [
@@ -720,7 +736,8 @@ fn radio_command(q: &str) -> Option<(String, String)> {
             return Some(("radio".into(), format!("genre:{canonical}")));
         }
     }
-    for suffix in [" станцию", " станция", " волну", " волна", " поток"] {
+    for suffix in [" станцию", " станция", " волну", " волна", " поток"]
+    {
         if let Some(rest) = q.strip_suffix(suffix) {
             if let Some((canonical, _, _)) = genre_word(rest) {
                 return Some(("radio".into(), format!("genre:{canonical}")));
@@ -911,7 +928,8 @@ fn library_command(q: &str) -> Option<(String, String)> {
     }
     if let Some(rest) = q.strip_prefix("плейлист ") {
         let rest = rest.trim();
-        for suffix in [" из моей медиатеки", " из медиатеки", " из моих плейлистов"] {
+        for suffix in [" из моей медиатеки", " из медиатеки", " из моих плейлистов"]
+        {
             if let Some(name) = rest.strip_suffix(suffix) {
                 let name = name.trim();
                 if !name.is_empty() {
@@ -1036,8 +1054,15 @@ fn like_phrase(text: &str) -> bool {
         "очень нравится ",
     ] {
         if let Some(rest) = text.strip_prefix(prefix) {
-            if ["эта песня", "этот трек", "эта композиция", "песня", "трек", "композиция"]
-                .contains(&rest.trim())
+            if [
+                "эта песня",
+                "этот трек",
+                "эта композиция",
+                "песня",
+                "трек",
+                "композиция",
+            ]
+            .contains(&rest.trim())
             {
                 return true;
             }
@@ -1082,8 +1107,15 @@ fn dislike_phrase(text: &str) -> bool {
     }
     for prefix in ["мне не нравится ", "не нравится "] {
         if let Some(rest) = text.strip_prefix(prefix) {
-            if ["эта песня", "этот трек", "эта композиция", "песня", "трек", "композиция"]
-                .contains(&rest.trim())
+            if [
+                "эта песня",
+                "этот трек",
+                "эта композиция",
+                "песня",
+                "трек",
+                "композиция",
+            ]
+            .contains(&rest.trim())
             {
                 return true;
             }
@@ -1128,7 +1160,8 @@ fn pause_phrase(text: &str) -> bool {
     }
     for prefix in ["хватит ", "достаточно "] {
         if let Some(rest) = text.strip_prefix(prefix) {
-            if ["музыки", "играть", "этой музыки", "эту музыку"].contains(&rest.trim()) {
+            if ["музыки", "играть", "этой музыки", "эту музыку"].contains(&rest.trim())
+            {
                 return true;
             }
         }
@@ -1153,12 +1186,7 @@ fn pause_phrase(text: &str) -> bool {
     false
 }
 fn announce_phrase(text: &str) -> bool {
-    [
-        "название песни",
-        "название трека",
-        "что это играет",
-    ]
-    .contains(&text)
+    ["название песни", "название трека", "что это играет"].contains(&text)
         || [
             "что играет",
             "что сейчас играет",
@@ -1447,13 +1475,7 @@ fn media_noun_command(payload: &str) -> Option<(String, String)> {
         ),
         (&["альбом", "пластинк", "lp"], "album"),
         (
-            &[
-                "плейлист",
-                "подборк",
-                "сборник",
-                "сборничек",
-                "микс",
-            ],
+            &["плейлист", "подборк", "сборник", "сборничек", "микс"],
             "playlist",
         ),
         (
@@ -1474,10 +1496,7 @@ fn media_noun_command(payload: &str) -> Option<(String, String)> {
         ),
         (&["жанр", "стил", "направлени"], "genre"),
         (&["чарт", "топ", "хит", "популярн", "тренд"], "charts"),
-        (
-            &["радио", "радиостанц", "станци", "волн"],
-            "radio",
-        ),
+        (&["радио", "радиостанц", "станци", "волн"], "radio"),
     ];
     for (stems, action) in NOUNS {
         if word_starts(first, stems) {
@@ -1527,7 +1546,14 @@ fn play_from_payload(payload: &str) -> Option<(String, String)> {
             }
         }
     }
-    for prefix in ["музыку ", "музыка ", "музон ", "музло ", "музяк ", "музычку "] {
+    for prefix in [
+        "музыку ",
+        "музыка ",
+        "музон ",
+        "музло ",
+        "музяк ",
+        "музычку ",
+    ] {
         if let Some(rest) = payload.strip_prefix(prefix) {
             let rest = rest.trim();
             if rest.is_empty() {
@@ -1648,9 +1674,29 @@ fn strip_polite(text: &str) -> (&str, bool) {
 /// Verbs that start or resume music. Stems are long enough to survive the
 /// Russian endings (включи/включить/включай/включаем) without matching nouns.
 const PLAY_STEMS: [&str; 23] = [
-    "включ", "постав", "ставь", "ставим", "ставите", "ставить", "вруб", "запуст", "запуск",
-    "играй", "играт", "играем", "поигра", "сыгра", "слуша", "послуша", "завод", "завед", "бодн",
-    "навал", "крути", "крутим", "крутить",
+    "включ",
+    "постав",
+    "ставь",
+    "ставим",
+    "ставите",
+    "ставить",
+    "вруб",
+    "запуст",
+    "запуск",
+    "играй",
+    "играт",
+    "играем",
+    "поигра",
+    "сыгра",
+    "слуша",
+    "послуша",
+    "завод",
+    "завед",
+    "бодн",
+    "навал",
+    "крути",
+    "крутим",
+    "крутить",
 ];
 fn strip_play_word(text: &str) -> Option<&str> {
     let (first, rest) = split_first(text);
@@ -2159,22 +2205,46 @@ mod tests {
     #[test]
     fn airplay_keeps_only_real_music_requests() {
         for action in [
-            "play", "auto", "artist", "album", "playlist", "library", "favorites", "similar",
+            "play",
+            "auto",
+            "artist",
+            "album",
+            "playlist",
+            "library",
+            "favorites",
+            "similar",
         ] {
             assert!(takeover(action, false, "native"), "{action}");
         }
         assert!(takeover("resume", true, "native"));
         // "продолжи" with nothing queued must never end the phone's session.
         assert!(!takeover("resume", false, "native"));
-        for action in ["pause", "stop", "next", "previous", "like", "dislike", "announce_now"] {
+        for action in [
+            "pause",
+            "stop",
+            "next",
+            "previous",
+            "like",
+            "dislike",
+            "announce_now",
+        ] {
             assert!(!takeover(action, true, "native"), "{action}");
         }
     }
     #[test]
     fn apple_mode_takes_every_music_command() {
         for action in [
-            "play", "auto", "pause", "stop", "next", "previous", "like", "dislike", "resume",
-            "announce_now", "mode",
+            "play",
+            "auto",
+            "pause",
+            "stop",
+            "next",
+            "previous",
+            "like",
+            "dislike",
+            "resume",
+            "announce_now",
+            "mode",
         ] {
             assert!(takeover(action, false, "apple"), "{action}");
             assert!(takeover(action, true, "apple"), "{action}");
@@ -2510,8 +2580,16 @@ mod tests {
             ("включи песенку Babydoll", "play", "babydoll"),
             ("включи тречок Babydoll", "play", "babydoll"),
             ("включи композицию Babydoll", "play", "babydoll"),
-            ("включи пластинку Random Access Memories", "album", "random access memories"),
-            ("включи альбом Random Access Memories", "album", "random access memories"),
+            (
+                "включи пластинку Random Access Memories",
+                "album",
+                "random access memories",
+            ),
+            (
+                "включи альбом Random Access Memories",
+                "album",
+                "random access memories",
+            ),
             ("включи сборник Дорога", "playlist", "дорога"),
             ("включи плейлист Дорога", "playlist", "дорога"),
             ("включи артистку Zivert", "artist", "zivert"),
@@ -2554,7 +2632,8 @@ mod tests {
                 "{text}"
             );
         }
-        for text in ["хочу свет", "давай свет", "можно погоду", "хочу громче"] {
+        for text in ["хочу свет", "давай свет", "можно погоду", "хочу громче"]
+        {
             assert_eq!(parse(text, true), None, "{text}");
         }
     }
@@ -2703,10 +2782,7 @@ mod tests {
         );
         assert_eq!(parse("переключи на свет", true), None);
         assert_eq!(parse("дай таймер", true), None);
-        assert_eq!(
-            parse("а рок", true),
-            Some(("genre".into(), "Rock".into()))
-        );
+        assert_eq!(parse("а рок", true), Some(("genre".into(), "Rock".into())));
         assert_eq!(
             parse("дай рок", true),
             Some(("genre".into(), "Rock".into()))
@@ -2945,10 +3021,7 @@ mod lyrics_tests {
                 "включи по словам а я иду шагаю по москве",
                 "а я иду шагаю по москве",
             ),
-            (
-                "найди песню со словами Белые розы",
-                "белые розы",
-            ),
+            ("найди песню со словами Белые розы", "белые розы"),
         ] {
             let (action, query) = parse(text, false).expect(text);
             assert_eq!(action, "lyrics", "{text}");
@@ -2972,11 +3045,20 @@ mod lyrics_tests {
     #[test]
     fn plain_find_requests_let_the_service_decide() {
         for (text, expected) in [
-            ("найди I bless the rains down in Africa", "i bless the rains down in africa"),
+            (
+                "найди I bless the rains down in Africa",
+                "i bless the rains down in africa",
+            ),
             ("найди песню Africa", "africa"),
-            ("что за песня hello from the other side", "hello from the other side"),
+            (
+                "что за песня hello from the other side",
+                "hello from the other side",
+            ),
             ("какая это песня Белые розы", "белые розы"),
-            ("поищи cause baby you are a firework", "cause baby you are a firework"),
+            (
+                "поищи cause baby you are a firework",
+                "cause baby you are a firework",
+            ),
         ] {
             let (action, query) = parse(text, false).expect(text);
             assert_eq!(action, "smart", "{text}");

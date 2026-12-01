@@ -273,7 +273,9 @@ mod tests {
     }
     #[test]
     fn package_is_reproducible_and_has_only_runtime_files() {
-        let temp = Temp(env::temp_dir().join(format!("applemusicair-package-test-{}", std::process::id())));
+        let temp = Temp(
+            env::temp_dir().join(format!("applemusicair-package-test-{}", std::process::id())),
+        );
         fs::create_dir(&temp.0).unwrap();
         let executable = temp.0.join("player");
         fs::write(&executable, mini2_binary()).unwrap();

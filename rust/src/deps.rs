@@ -7,11 +7,7 @@
 use crate::config::DependencyOptions;
 use anyhow::{bail, ensure, Result};
 use serde::Serialize;
-use std::{
-    path::Path,
-    process::Stdio,
-    time::Duration,
-};
+use std::{path::Path, process::Stdio, time::Duration};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Check {
@@ -39,7 +35,11 @@ impl Report {
         let mut out = String::new();
         for check in &self.checks {
             let state = if check.ok { "ok" } else { "missing" };
-            let required = if check.required { "required" } else { "optional" };
+            let required = if check.required {
+                "required"
+            } else {
+                "optional"
+            };
             out.push_str(&format!(
                 "{}: {state} ({required}, {})\n",
                 check.name, check.path
@@ -121,9 +121,11 @@ async fn opkg(args: &[&str]) -> Result<()> {
 /// Install the subset that Entware can provide. Firmware tools are reported but
 /// never replaced: a second aplay/BlueALSA would fight the station daemons.
 pub async fn install_missing(report: &Report) -> Result<Report> {
-    if report.checks.iter().any(|check| {
-        check.name == "ffmpeg" && !check.ok && check.installable
-    }) {
+    if report
+        .checks
+        .iter()
+        .any(|check| check.name == "ffmpeg" && !check.ok && check.installable)
+    {
         println!("dependencies_install package=ffmpeg");
         opkg(&["update"]).await?;
         // A missing binary or a broken shared-library link can coexist with an
@@ -162,11 +164,7 @@ pub async fn install_missing(report: &Report) -> Result<Report> {
     ))
 }
 
-pub async fn ensure(
-    options: &DependencyOptions,
-    ffmpeg: &str,
-    aplay: &str,
-) -> Result<Report> {
+pub async fn ensure(options: &DependencyOptions, ffmpeg: &str, aplay: &str) -> Result<Report> {
     let report = check(ffmpeg, aplay);
     if !options.check_on_start || report.ok {
         return Ok(report);
@@ -180,7 +178,10 @@ pub async fn ensure(
     }
     let report = install_missing(&report).await?;
     for check in report.missing_required() {
-        println!("dependency_still_missing name={} path={}", check.name, check.path);
+        println!(
+            "dependency_still_missing name={} path={}",
+            check.name, check.path
+        );
     }
     Ok(report)
 }

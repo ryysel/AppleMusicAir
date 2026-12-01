@@ -66,10 +66,7 @@ fn phone_status() -> Option<bool> {
         if !mac.contains(':') {
             continue;
         }
-        let path = format!(
-            "/org/bluez/hci0/dev_{}/player0",
-            mac.replace(':', "_")
-        );
+        let path = format!("/org/bluez/hci0/dev_{}/player0", mac.replace(':', "_"));
         let status = Command::new("dbus-send")
             .args([
                 "--system",

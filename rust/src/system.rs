@@ -80,9 +80,7 @@ pub fn classify(line: &str) -> Option<Kind> {
         return Some(Kind::Ignore);
     }
     if line.contains("/system/vendor/quasar/sounds/") {
-        let hold = line.contains("timer")
-            || line.contains("calls_")
-            || line.contains("alarm");
+        let hold = line.contains("timer") || line.contains("calls_") || line.contains("alarm");
         return Some(if hold { Kind::Hold } else { Kind::Duck });
     }
     // Alice's voice pipeline is described by a JSON template that itself
@@ -312,7 +310,10 @@ fn publish(shared: Shared, state: Arc<State>) {
                 }
                 println!("system_sound=duck gain={duck_fraction:.2}");
             } else if !want_hold && !want_duck && (hold || duck) {
-                println!("system_sound=stop duration_ms={}", now.saturating_sub(started));
+                println!(
+                    "system_sound=stop duration_ms={}",
+                    now.saturating_sub(started)
+                );
             }
             if want_hold {
                 // The system owns the speaker: our writers emit silence.
@@ -321,9 +322,7 @@ fn publish(shared: Shared, state: Arc<State>) {
                     .store(now + 500, Ordering::Relaxed);
             } else if want_duck {
                 // Only lower our sources; the queue keeps its position.
-                shared
-                    .system_duck_until
-                    .store(now + 500, Ordering::Relaxed);
+                shared.system_duck_until.store(now + 500, Ordering::Relaxed);
             }
             hold = want_hold;
             duck = want_duck;
@@ -388,10 +387,16 @@ mod tests {
             "v1",
             "initPipeline: filesrc location=\"/system/vendor/quasar/sounds/common/volume_sound.opus\"",
         ));
-        players.apply(&line("v1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "v1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(!players.hold());
         assert!(!players.duck());
-        players.apply(&line("v1", "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_NULL"));
+        players.apply(&line(
+            "v1",
+            "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_NULL",
+        ));
         assert!(!players.hold());
     }
 
@@ -401,7 +406,10 @@ mod tests {
         assert_eq!(classify(voice), Some(Kind::Duck));
         let mut players = Players::default();
         players.apply(voice);
-        players.apply(&line("P2IoCc", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "P2IoCc",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(players.duck());
         assert!(!players.hold());
         assert!(!players.media_live());
@@ -414,10 +422,16 @@ mod tests {
             "t1",
             "initPipeline: filesrc location=\"/system/vendor/quasar/sounds/common/timer.opus\"",
         ));
-        players.apply(&line("t1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "t1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(players.hold());
         assert!(!players.media_live());
-        players.apply(&line("t1", "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_NULL"));
+        players.apply(&line(
+            "t1",
+            "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_NULL",
+        ));
         assert!(!players.hold());
         assert!(players.last_alert());
     }
@@ -429,7 +443,10 @@ mod tests {
             "c1",
             "initPipeline: filesrc location=\"/system/vendor/quasar/sounds/common/calls_ringing_incoming.mp3\"",
         ));
-        players.apply(&line("c1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "c1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(players.hold());
     }
 
@@ -440,7 +457,10 @@ mod tests {
             "n1",
             "initPipeline: filesrc location=\"/system/vendor/quasar/sounds/common/notification_sound.opus\"",
         ));
-        players.apply(&line("n1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "n1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(!players.hold());
         assert!(players.duck());
     }
@@ -448,7 +468,10 @@ mod tests {
     #[test]
     fn alice_voice_ducks() {
         let mut players = Players::default();
-        players.apply(&voice("a1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&voice(
+            "a1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(!players.hold());
         assert!(players.duck());
     }
@@ -484,7 +507,10 @@ mod tests {
             "m1",
             "initPipeline: souphttpsrc location=\"https://strm.yandex.net/music\" type=MEDIA_PLAYER",
         ));
-        players.apply(&line("m1", "State changed from GST_STATE_READY to GST_STATE_PAUSED"));
+        players.apply(&line(
+            "m1",
+            "State changed from GST_STATE_READY to GST_STATE_PAUSED",
+        ));
         assert!(!players.hold());
         assert!(!players.media_live());
         players.apply(&line(
@@ -503,10 +529,16 @@ mod tests {
             "initPipeline: souphttpsrc location=\"https://strm.yandex.net/music\"",
         ));
         assert!(!players.media_live());
-        players.apply(&line("m1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "m1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(players.hold());
         assert!(players.media_live());
-        players.apply(&line("m1", "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_PAUSED"));
+        players.apply(&line(
+            "m1",
+            "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_PAUSED",
+        ));
         assert!(!players.hold());
         assert!(!players.media_live());
         assert!(!players.last_alert());
@@ -515,11 +547,20 @@ mod tests {
     #[test]
     fn quasar_music_is_marked_as_media() {
         let mut players = Players::default();
-        players.apply(&line("m1", "play, state=IDLE, type=MEDIA_PLAYER, filePath=/x"));
-        players.apply(&line("m1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "m1",
+            "play, state=IDLE, type=MEDIA_PLAYER, filePath=/x",
+        ));
+        players.apply(&line(
+            "m1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(players.hold());
         assert!(players.media_live());
-        players.apply(&line("m1", "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_PAUSED"));
+        players.apply(&line(
+            "m1",
+            "switchInternalState transition GST_STATE_PLAYING -> GST_STATE_PAUSED",
+        ));
         assert!(!players.hold());
         assert!(!players.media_live());
         assert!(!players.last_alert());
@@ -534,7 +575,10 @@ mod tests {
         ));
         assert!(players.take_media_signal());
         assert!(!players.take_media_signal());
-        players.apply(&line("m1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "m1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(!players.take_media_signal());
     }
 
@@ -546,14 +590,20 @@ mod tests {
             "initPipeline: filesrc location=\"/system/vendor/quasar/sounds/common/timer.opus\"",
         ));
         assert!(!players.take_media_signal());
-        players.apply(&line("t1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&line(
+            "t1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(!players.take_media_signal());
     }
 
     #[test]
     fn destroyed_players_are_removed_even_without_a_transition() {
         let mut players = Players::default();
-        players.apply(&voice("x1", "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING"));
+        players.apply(&voice(
+            "x1",
+            "State changed from GST_STATE_PAUSED to GST_STATE_PLAYING",
+        ));
         assert!(players.duck());
         players.apply(&voice("x1", "destructed"));
         assert!(!players.duck());

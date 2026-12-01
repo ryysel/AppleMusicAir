@@ -90,7 +90,9 @@ impl Meters {
         let millis = frames * 1000 / u64::from(SINK_RATE);
         // A real sink queues a few milliseconds at least; anything beyond 1.5 s
         // is a counter that ran away (a restarted stream, another client).
-        (5..=1_500).contains(&millis).then(|| Duration::from_millis(millis))
+        (5..=1_500)
+            .contains(&millis)
+            .then(|| Duration::from_millis(millis))
     }
 
     fn publish(&self, delay: Duration) {
@@ -431,9 +433,7 @@ impl Audio {
         // Pin the playhead before the sink writes a single frame: everything it
         // plays afterwards is counted from here.
         if let Some(hw) = read_hw_ptr() {
-            meters
-                .origin
-                .store(u64::from(hw), Ordering::Relaxed);
+            meters.origin.store(u64::from(hw), Ordering::Relaxed);
         }
         let hold_rx = self.hold.subscribe();
         let hold_now = self.hold_now.clone();
@@ -468,7 +468,9 @@ impl Audio {
                         if stdin.write_all(&SILENCE).is_err() {
                             return false;
                         }
-                        sink_meters.written.fetch_add(SILENCE_FRAMES, Ordering::Relaxed);
+                        sink_meters
+                            .written
+                            .fetch_add(SILENCE_FRAMES, Ordering::Relaxed);
                         return true;
                     };
                     if !passthrough {
@@ -544,7 +546,8 @@ impl Audio {
                 let settled_us = delay.as_micros() as u64;
                 // Refuse a reading far away from the probe: it would mean
                 // another client played into the same `dmix` meanwhile.
-                let plausible = probe == 0 || (settled_us * 2 > probe && settled_us < probe * 3 / 2);
+                let plausible =
+                    probe == 0 || (settled_us * 2 > probe && settled_us < probe * 3 / 2);
                 if plausible && settled_us != probe {
                     settled.publish(delay);
                     println!(
@@ -622,9 +625,8 @@ impl Audio {
         let queue_gain = 10f64.powf(c.queue_gain_db as f64 / 20.);
         let passthrough = c.audio_passthrough;
         let hold = self.hold.subscribe();
-        self.pump = Some(std::thread::Builder::new()
-            .name("queue-out".into())
-            .spawn(move || {
+        self.pump = Some(std::thread::Builder::new().name("queue-out".into()).spawn(
+            move || {
                 let mut pcm = [0u8; 8192];
                 let mut retained = 0usize;
                 let mut fade = 1.0f64;
@@ -669,7 +671,8 @@ impl Audio {
                     pcm[..retained].copy_from_slice(&tail);
                 }
                 done.store(true, Ordering::Relaxed);
-            })?);
+            },
+        )?);
         Ok(())
     }
     /// True once the decoder reached its end and the last block was written.
@@ -682,7 +685,10 @@ impl Audio {
         }
         if let Some(mut decoder) = self.decoder.take() {
             let status = decoder.wait()?;
-            ensure!(status.success(), "Локальный аудиопоток завершился с ошибкой.");
+            ensure!(
+                status.success(),
+                "Локальный аудиопоток завершился с ошибкой."
+            );
         }
         Ok(true)
     }

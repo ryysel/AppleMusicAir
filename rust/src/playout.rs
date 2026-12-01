@@ -18,11 +18,11 @@
 //! of them) there is nothing to line up against, so a block plays one jitter
 //! margin after it arrives. That is the same schedule the anchors produce when
 //! the sender paces its packets, which is what the protocol describes.
-use crate::audio::{FRAME_BYTES, Output, SINK_RATE};
+use crate::audio::{Output, FRAME_BYTES, SINK_RATE};
 use shairplay::SyncAnchor;
 use std::{
     collections::VecDeque,
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::mpsc::{channel, Receiver, Sender},
     thread::JoinHandle,
     time::{Duration, Instant},
 };
@@ -252,7 +252,13 @@ impl Player {
             }
             return;
         }
-        let deadline = handoff_at(arrival, rtp, self.anchor, self.stream_rate, self.sink_delay());
+        let deadline = handoff_at(
+            arrival,
+            rtp,
+            self.anchor,
+            self.stream_rate,
+            self.sink_delay(),
+        );
         self.frames += frames;
         self.queue.push_back(Queued {
             bytes,
@@ -409,7 +415,8 @@ fn anchor_is_current(anchor: SyncAnchor, rtp: Option<u32>, stream_rate: u32) -> 
     let (Some(timestamp), true) = (rtp, stream_rate > 0) else {
         return false;
     };
-    let ahead = f64::from(timestamp.wrapping_sub(anchor.playing_rtp) as i32) / f64::from(stream_rate);
+    let ahead =
+        f64::from(timestamp.wrapping_sub(anchor.playing_rtp) as i32) / f64::from(stream_rate);
     (-2.0..=12.0).contains(&ahead)
 }
 
@@ -436,7 +443,13 @@ mod tests {
     #[test]
     fn a_block_without_a_sync_packet_waits_one_margin() {
         let arrival = Instant::now();
-        let deadline = handoff_at(arrival, Some(44_100), None, 44_100, Duration::from_millis(200));
+        let deadline = handoff_at(
+            arrival,
+            Some(44_100),
+            None,
+            44_100,
+            Duration::from_millis(200),
+        );
         assert_eq!(deadline, arrival + MARGIN);
         // A sender that provides no timing at all is treated the same way.
         let deadline = handoff_at(arrival, None, None, 44_100, Duration::from_millis(200));
@@ -528,7 +541,13 @@ mod tests {
         let sink = Duration::from_millis(86);
         // A block 100 ms after the anchor must become audible 100 ms + the lag
         // after the anchor — behind the picture, never ahead of it.
-        let deadline = handoff_at(at, Some(4_410), Some(anchor(at, 0)), 44_100, head_start(sink));
+        let deadline = handoff_at(
+            at,
+            Some(4_410),
+            Some(anchor(at, 0)),
+            44_100,
+            head_start(sink),
+        );
         assert_eq!(deadline + sink, at + Duration::from_millis(130));
         // Sanity: the head start really is shorter than the sink's delay.
         assert_eq!(head_start(sink), sink - LAG_BIAS);

@@ -149,7 +149,11 @@ pub async fn cancel_dialog(port: u16) -> Result<()> {
     .await;
     Ok(())
 }
-async fn native_pause_command(mut command: tokio::process::Command, key: &str, ack: &[u8]) -> Result<()> {
+async fn native_pause_command(
+    mut command: tokio::process::Command,
+    key: &str,
+    ack: &[u8],
+) -> Result<()> {
     use std::process::Stdio;
     use tokio::io::AsyncBufReadExt;
     command
@@ -380,9 +384,11 @@ mod native_pause_tests {
     async fn missing_native_ack_is_an_error() {
         let mut command = tokio::process::Command::new("/bin/sh");
         command.args(["-c", "printf 'Connected to DirectiveSequencer\\n'; exit 0"]);
-        assert!(native_pause_command(command, "o", b"UserInput: Player Pause")
-            .await
-            .is_err());
+        assert!(
+            native_pause_command(command, "o", b"UserInput: Player Pause")
+                .await
+                .is_err()
+        );
     }
 
     #[test]

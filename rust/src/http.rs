@@ -46,7 +46,9 @@ async fn command(State(s): State<Shared>, Json(c): Json<Command>) -> Response {
     if c.action == "install_deps" {
         let report = crate::deps::check(&s.config.ffmpeg, &s.config.aplay);
         return match crate::deps::install_missing(&report).await {
-            Ok(report) => Json(json!({"message":report.text(),"dependencies":report})).into_response(),
+            Ok(report) => {
+                Json(json!({"message":report.text(),"dependencies":report})).into_response()
+            }
             Err(error) => (
                 StatusCode::BAD_GATEWAY,
                 Json(json!({"error":error.to_string()})),
