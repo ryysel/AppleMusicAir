@@ -1,0 +1,28 @@
+AppleMusicAir — Rust / Luna edition
+Copyright 2026 AppleMusicAir contributors.
+Rust sources and the linked native executable: GPL-3.0-only.
+
+This executable links widevine 0.1.0, a GPL-3.0 library by ThetaDev:
+https://crates.io/crates/widevine/0.1.0
+https://codeberg.org/ThetaDev/widevine-rs
+It also links shairplay 0.13, the pure Rust AirPlay/RAOP server by Fabian
+Schmieder (LGPL-3.0-or-later): https://github.com/metaneutrons/shairplay-rust
+The full source of this plugin and of shairplay (pinned in rust/Cargo.lock) is
+published, which is how the LGPL relinking permission is satisfied; the LGPL text
+is in third_party/LICENSE-shairplay.
+Dependency versions and checksums are pinned in rust/Cargo.lock.
+Corresponding application source and build instructions:
+https://github.com/theartemii/AppleMusicAir/tree/v1.0.3/rust
+
+Apple Music subscription playback and recommendations protocol adapted from
+Music Assistant (Apache-2.0): https://github.com/music-assistant/server
+Yandex Station audio_play protocol adapted from AlexxIT/YandexStation (MIT):
+https://github.com/AlexxIT/YandexStation
+Local voice IPC documented by Marker284/yandex-station-extended (CC BY 4.0),
+rison1337/Alisa-ChatGPT-voice-assistant, YSE contrib/alice-say.py and
+v3rt3p/quasar-protos. This Rust transport is an independent implementation.
+See the repository's root NOTICE and third_party/ for upstream notices.
+
+No authentication credentials, private client material or audio are included in
+the Luna package. FFmpeg and third-party AirPlay binaries are not bundled: the
+AirPlay receiver is built from the linked pure-Rust shairplay library.

@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-musleabihf
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+      - run: cargo install cargo-zigbuild --locked --version 0.24.0
+      - run: bash rust/build.sh --zig
+      - run: cargo run --locked --manifest-path rust/Cargo.toml -p xtask -- package --target mini2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: applemusicair-luna
+          path: |
+            dist/*.yap
+            dist/*.yap.sha256
+
+  companion:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+      - run: npm ci --prefix companion
+      - run: npm run dist --prefix companion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: applemusicair-companion
+          path: companion/dist/AppleMusicAirCompanion.exe
+
+  publish:
+    needs: [plugin, companion]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Checksums
+        working-directory: release-assets
+        run: |
+          set -e
+          test -f AppleMusicAirCompanion.exe
+          test -n "$(find . -maxdepth 1 -name '*.yap' -print -quit)"
+          sha256sum *.yap AppleMusicAirCompanion.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "AppleMusicAir ${GITHUB_REF_NAME#v}" \
+            --notes-file .github/release-notes.md \
+            release-assets/*

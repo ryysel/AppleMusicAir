@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppleMusicAir Companion</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="glow glow-a"></div>
+<div class="glow glow-b"></div>
+
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <div class="eyebrow">APPLE MUSIC · STATION MINI 2</div>
+        <h1>AppleMusicAir <span>Companion</span></h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="ghost" id="readme">Инструкция</button>
+      <span class="pill" id="connectionState">Не подключено</span>
+    </div>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="eyebrow">01 · ДОСТУП</div>
+          <h2>Колонка</h2>
+        </div>
+        <span class="dot" id="stationDot"></span>
+      </div>
+      <div class="fields two">
+        <label>IP-адрес
+          <input id="host" placeholder="192.168.1.50" autocomplete="off" spellcheck="false">
+        </label>
+        <label>SSH-порт
+          <input id="port" value="2222" inputmode="numeric">
+        </label>
+        <label>Пользователь
+          <input id="user" value="root" autocomplete="username">
+        </label>
+        <label>Пароль SSH
+          <input id="password" type="password" autocomplete="current-password" placeholder="можно оставить пустым">
+        </label>
+      </div>
+      <div class="folder-row key-row">
+        <label class="grow">SSH-ключ, если нет пароля
+          <input id="privateKey" placeholder="id_ed25519 / id_rsa — можно не заполнять" spellcheck="false">
+        </label>
+        <button class="ghost square" id="keyBrowse" title="Выбрать SSH-ключ">…</button>
+      </div>
+      <p class="micro">Если пароля нет, используется ключ из <code>~/.ssh</code> или выбранный вручную.</p>
+      <div class="folder-row">
+        <label class="grow">Папка с файлами
+          <input id="folder" placeholder="папка рядом с программой" spellcheck="false">
+        </label>
+        <button class="ghost square" id="browse" title="Выбрать папку">…</button>
+      </div>
+      <p class="micro">Пароль используется только для текущего подключения и не записывается на диск.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <div class="eyebrow">02 · ПРОФИЛЬ</div>
+          <h2>Файлы</h2>
+        </div>
+        <button class="ghost tiny" id="refresh">Обновить</button>
+      </div>
+      <div class="file-list">
+        <div class="file" data-file="config">
+          <div class="file-icon">JSON</div>
+          <div class="file-meta"><strong>config.json</strong><span class="path">не найден</span></div>
+          <span class="check">✓</span>
+        </div>
+        <div class="file" data-file="client">
+          <div class="file-icon">BIN</div>
+          <div class="file-meta"><strong>client_id.bin</strong><span class="path">не найден</span></div>
+          <span class="check">✓</span>
+        </div>
+        <div class="file" data-file="key">
+          <div class="file-icon">PEM</div>
+          <div class="file-meta"><strong>private_key.pem</strong><span class="path">не найден</span></div>
+          <span class="check">✓</span>
+        </div>
+        <div class="file" data-file="yap">
+          <div class="file-icon">YAP</div>
+          <div class="file-meta"><strong>applemusicair-luna-*.yap</strong><span class="path">не найден</span></div>
+          <span class="check">✓</span>
+        </div>
+      </div>
+      <label class="switch-row">
+        <input type="checkbox" id="installYap" checked>
+        <span class="switch"></span>
+        <span>Установить / обновить плагин из .yap</span>
+      </label>
+      <p class="micro">Developer token и сессия Apple ID забираются из окна Apple Music автоматически.</p>
+    </article>
+  </section>
+
+  <section class="actions">
+    <button class="primary" id="install"><span class="button-icon">↓</span> Установить / обновить</button>
+    <button class="secondary" id="upload"><span class="button-icon">⇧</span> Загрузить профиль</button>
+    <button class="secondary" id="login">Войти в Apple Music</button>
+    <button class="ghost" id="session">Обновить сессию</button>
+  </section>
+
+  <section class="bottom">
+    <article class="card log-card">
+      <div class="card-head">
+        <div><div class="eyebrow">ЖУРНАЛ</div><h2>Что происходит</h2></div>
+        <span class="pill tiny" id="step">Готово к работе</span>
+      </div>
+      <pre id="log"></pre>
+    </article>
+    <article class="card note-card">
+      <div class="eyebrow">ПОРЯДОК</div>
+      <ol class="steps">
+        <li><span>1</span> Укажите IP и SSH-пароль.</li>
+        <li><span>2</span> Положите файлы рядом с программой.</li>
+        <li><span>3</span> Установите .yap и профиль.</li>
+        <li><span>4</span> Войдите в Apple Music.</li>
+      </ol>
+      <p class="micro">Для обновления сессии достаточно кнопки «Обновить сессию».</p>
+    </article>
+  </section>
+
+  <footer>
+    <span>AppleMusicAir Companion 1.0.3</span>
+    <span>client_id.bin и private_key.pem не входят в программу</span>
+  </footer>
+</main>
+<script src="renderer.js"></script>
+</body>
+</html>

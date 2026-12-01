@@ -1,0 +1,26 @@
+{
+  "apple_app_token": "YOUR_AUTHORIZED_APPLE_APP_TOKEN",
+  "apple_user_token": "YOUR_APPLE_MUSIC_USER_TOKEN",
+  "agent_token": "YOUR_RANDOM_AGENT_TOKEN",
+  "ffmpeg": "/opt/bin/ffmpeg",
+  "port": 8098,
+  "recognition_port": 9875,
+  "max_download_bytes": 33554432,
+  "quasar": {
+    "native_music": "block"
+  },
+  "dependencies": {
+    "check_on_start": true,
+    "auto_install": true
+  },
+  "aplay": "/usr/bin/aplay",
+  "pcm": "default",
+  "native_volume_file": "/data/quasar/data/last_vendor_volume",
+  "native_volume_max": 100,
+  "equalizer_enabled": true,
+  "equalizer_config": "/data/quasar/data/user_config.dat",
+  "equalizer_preamp_db": null,
+  "queue_gain_db": 0.0,
+  "audio_passthrough": false,
+  "content_gain_db": 0.0
+}

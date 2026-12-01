@@ -1,0 +1,26 @@
+AppleMusicAir — native Rust / Luna service
+GPL-3.0-only; see LICENSE and rust/NOTICE.
+
+Apple Music subscription playback and recommendations protocol adapted from:
+Music Assistant, https://github.com/music-assistant/server (Apache License 2.0).
+See third_party/LICENSE-MusicAssistant.
+
+Yandex Station audio_play externalCommandBypass protocol adapted from:
+AlexxIT/YandexStation, https://github.com/AlexxIT/YandexStation (MIT License).
+See third_party/LICENSE-YandexStation.
+
+Direct voice IPC protocol documented by Yandex Station Extended — Mark Pisarenko:
+https://github.com/Marker284/yandex-station-extended
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Independent Rust transport implementation; see docs/DIRECT_VOICE.md.
+
+Local vocalize RPC framing documented by rison1337 / Alisa-ChatGPT-voice-assistant,
+YSE contrib/alice-say.py and v3rt3p/quasar-protos:
+https://github.com/v3rt3p/quasar-protos
+
+Authentication credentials, private client assets and audio are not distributed.
+
+Built-in AirPlay (RAOP) receiver: shairplay, https://github.com/metaneutrons/shairplay-rust
+(LGPL-3.0-or-later). The plugin links it statically, so the corresponding source of
+both this project and the library is what carries the relinking permission of the
+LGPL; see third_party/LICENSE-shairplay and docs/VOLUME.md.

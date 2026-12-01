@@ -1,0 +1,18 @@
+id = "applemusicair"
+name = "AppleMusicAir"
+version = "1.0.3"
+# Luna 0.2.x rejects a manifest without `entry`; the binary launch uses [launch] below.
+entry = "bin/applemusicair"
+license = "GPL-3.0-only"
+description = "Apple Music by voice: songs, radio, charts, genres, albums, artists, playlists and library. ARMHF player for Station Mini 2."
+permissions = ["exec"]
+
+[launch]
+kind = "binary"
+mode = "service"
+path = "bin/applemusicair"
+args = ["--luna", "--local-voice", "--private", "../../applemusicair-private", "--cache", "/tmp/applemusicair-cache"]
+
+[compatibility]
+models = ["yandexmini_2", "yandexmini2", "yandexstationmini2", "yandex-station-mini2"]
+features = []
