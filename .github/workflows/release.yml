@@ -13,7 +13,7 @@ jobs:
   plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6.0.3
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: armv7-unknown-linux-musleabihf
@@ -33,7 +33,7 @@ jobs:
   companion:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6.0.3
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -50,7 +50,7 @@ jobs:
     needs: [plugin, companion]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6.0.3
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
